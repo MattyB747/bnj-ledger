@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BNJ Ledger — Master Will &amp; Apprentice</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel2: #1c2330;
+    --border: #2d3748;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #7ee2a8;       /* jedi green */
+    --accent-dim: #2ea043;
+    --debit: #f0883e;
+    --serif: Georgia, 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+  }
+  .wrap { max-width: 960px; margin: 0 auto; }
+
+  header { text-align: center; margin-bottom: 2rem; }
+  header h1 {
+    font-family: var(--serif);
+    font-size: 2rem;
+    letter-spacing: 0.02em;
+    color: var(--accent);
+  }
+  header .sub {
+    color: var(--muted);
+    margin-top: 0.4rem;
+    font-size: 0.95rem;
+  }
+  header .rate {
+    display: inline-block;
+    margin-top: 0.8rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0.3rem 1rem;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--accent);
+    background: var(--panel);
+  }
+
+  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.2rem;
+  }
+  .card .label { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.08em; }
+  .card .value { font-family: var(--mono); font-size: 1.7rem; margin-top: 0.3rem; }
+  .card .value.accent { color: var(--accent); }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.2rem;
+    margin-bottom: 1.5rem;
+  }
+  .panel h2 { font-size: 1rem; margin-bottom: 1rem; color: var(--text); font-weight: 600; }
+
+  form .row { display: flex; flex-wrap: wrap; gap: 0.8rem; }
+  .field { display: flex; flex-direction: column; gap: 0.3rem; flex: 1 1 140px; }
+  .field.grow { flex: 3 1 260px; }
+  label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+  input, select {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text);
+    padding: 0.55rem 0.7rem;
+    font-size: 0.95rem;
+    font-family: var(--sans);
+  }
+  input:focus, select:focus { outline: none; border-color: var(--accent-dim); }
+
+  .preview {
+    margin-top: 0.9rem;
+    font-family: var(--mono);
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .preview strong { color: var(--accent); }
+
+  .actions { margin-top: 1rem; display: flex; gap: 0.8rem; flex-wrap: wrap; }
+  button {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 0.6rem 1.3rem;
+    font-size: 0.95rem;
+    cursor: pointer;
+    background: var(--panel2);
+    color: var(--text);
+  }
+  button.primary { background: var(--accent-dim); border-color: var(--accent-dim); color: #04150a; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.1); }
+  button.ghost:hover { border-color: var(--muted); }
+  button.danger-sm {
+    padding: 0.2rem 0.6rem; font-size: 0.8rem; color: var(--muted);
+    background: transparent; border: none;
+  }
+  button.danger-sm:hover { color: var(--debit); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  th, td { padding: 0.55rem 0.6rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.07em; font-weight: 600; }
+  td.num, th.num { text-align: right; font-family: var(--mono); }
+  td .serial { font-family: var(--mono); font-size: 0.78rem; color: var(--accent); display: block; margin-top: 0.15rem; }
+  td .kind { color: var(--muted); font-size: 0.78rem; display: block; margin-top: 0.15rem; }
+  tr.debit td.amount { color: var(--debit); }
+  tr.credit td.amount { color: var(--accent); }
+  .empty { color: var(--muted); text-align: center; padding: 2rem 0; font-style: italic; }
+  .tablewrap { overflow-x: auto; }
+
+  .wisdom {
+    text-align: center;
+    color: var(--muted);
+    font-family: var(--serif);
+    font-style: italic;
+    margin-top: 2rem;
+    font-size: 0.95rem;
+  }
+
+  .mascot { display: block; margin: 0 auto 0.6rem; }
+
+  .steam-p { opacity: 0; animation: steamRise 2.8s ease-in-out infinite; }
+  .steam-p.s2 { animation-delay: 0.9s; }
+  .steam-p.s3 { animation-delay: 1.8s; }
+  @keyframes steamRise {
+    0%   { opacity: 0; transform: translateY(5px); }
+    35%  { opacity: 0.85; }
+    100% { opacity: 0; transform: translateY(-16px); }
+  }
+
+  .wave1 { animation: slosh 3.4s linear infinite; }
+  .wave2 { animation: slosh 5.6s linear infinite reverse; }
+  @keyframes slosh { to { transform: translateX(36px); } }
+
+  .eye { transform-box: fill-box; transform-origin: center; animation: blink 5.2s infinite; }
+  .eye:last-of-type { animation-delay: 0.05s; }
+  @keyframes blink {
+    0%, 93%, 100% { transform: scaleY(1); }
+    95.5%         { transform: scaleY(0.08); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .steam-p, .wave1, .wave2, .eye { animation: none; }
+    .steam-p { opacity: 0.5; }
+  }
+
+  .menu { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+  .item {
+    background: var(--panel2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.5rem;
+  }
+  .item svg { flex-shrink: 0; }
+  .item .iname { font-weight: 600; font-size: 0.95rem; }
+  .item .idesc { color: var(--muted); font-size: 0.8rem; }
+  .item .iprice { font-family: var(--mono); color: var(--accent); font-size: 0.9rem; }
+  .item button { width: 100%; margin-top: 0.3rem; }
+  .item button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .menu-note { color: var(--muted); font-size: 0.8rem; margin-top: 0.9rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <svg class="mascot hero" width="200" height="175" viewBox="0 0 200 175" fill="none" stroke="#7ee2a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Animated Sasquatch coffee mug">
+      <defs>
+        <clipPath id="mugClip"><rect x="59" y="49" width="72" height="86" rx="7"/></clipPath>
+      </defs>
+      <!-- steam wisps -->
+      <g transform="translate(78,42)"><path class="steam-p s1" d="M0 0 q4 -6 0 -12 q-4 -6 0 -12"/></g>
+      <g transform="translate(95,38)"><path class="steam-p s2" d="M0 0 q4 -7 0 -14 q-4 -7 0 -14"/></g>
+      <g transform="translate(112,42)"><path class="steam-p s3" d="M0 0 q4 -6 0 -12 q-4 -6 0 -12"/></g>
+      <!-- coffee inside the mug (cutaway) -->
+      <g clip-path="url(#mugClip)" stroke="none">
+        <path class="wave wave2" fill="#6e4526" opacity="0.75" d="M23 84 q9 -7 18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 L149 140 L23 140 Z"/>
+        <path class="wave wave1" fill="#9c6b3f" opacity="0.9" d="M23 80 q9 -6 18 0 t18 0 t18 0 t18 0 t18 0 t18 0 t18 0 L149 140 L23 140 Z"/>
+      </g>
+      <!-- mug body + handle -->
+      <rect x="55" y="45" width="80" height="94" rx="10"/>
+      <path d="M135 58 q22 2 20 20 q-2 18 -22 16"/>
+      <!-- shaggy fur -->
+      <path d="M60 45 l-3 -7 M72 45 l-2 -8 M85 45 l-1 -8 M98 45 l1 -8 M111 45 l2 -8 M124 45 l2 -7 M132 45 l4 -6"/>
+      <path d="M55 70 l-6 3 M55 92 l-6 3 M55 114 l-6 3 M135 100 l6 3 M135 122 l6 3"/>
+      <!-- sasquatch face on the mug -->
+      <path d="M72 82 q11 -8 23 -8 q12 0 23 8"/>
+      <g class="eye"><ellipse cx="83" cy="94" rx="3.2" ry="4" fill="#7ee2a8" stroke="none"/></g>
+      <g class="eye"><ellipse cx="107" cy="94" rx="3.2" ry="4" fill="#7ee2a8" stroke="none"/></g>
+      <ellipse cx="95" cy="106" rx="4" ry="2.6"/>
+      <path d="M85 116 q10 8 20 0"/>
+      <path d="M70 90 l-5 -3 M70 100 l-5 2 M120 90 l5 -3 M120 100 l5 2"/>
+      <!-- big feet -->
+      <path d="M66 139 q-9 1 -9 7 q0 6 10 6 q9 0 9 -6 l0 -7 Z M60 141 l-1 -3 M65 140 l0 -3 M70 140 l1 -3"/>
+      <path d="M124 139 q9 1 9 7 q0 6 -10 6 q-9 0 -9 -6 l0 -7 Z M130 141 l1 -3 M125 140 l0 -3 M120 140 l-1 -3"/>
+    </svg>
+    <h1>The BNJ Ledger</h1>
+    <div class="sub">Master Will &amp; the Skywalker Apprentice — a ledger of lessons, time and wisdom</div>
+    <div class="rate">Exchange rate: 30 minutes of time &amp; productivity = 1 BNJ</div>
+  </header>
+
+  <div class="cards">
+    <div class="card"><div class="label">BNJ Balance</div><div class="value accent" id="statBalance">0.00</div></div>
+    <div class="card"><div class="label">BNJ Issued (all time)</div><div class="value" id="statIssued">0.00</div></div>
+    <div class="card"><div class="label">Minutes Logged</div><div class="value" id="statMinutes">0</div></div>
+    <div class="card"><div class="label">Entries</div><div class="value" id="statEntries">0</div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Log an entry</h2>
+    <form id="entryForm">
+      <div class="row">
+        <div class="field">
+          <label for="fDate">Date</label>
+          <input type="date" id="fDate" required>
+        </div>
+        <div class="field">
+          <label for="fKind">Type</label>
+          <select id="fKind">
+            <option value="Lesson">Lesson (earn)</option>
+            <option value="Advice">Advice (earn)</option>
+            <option value="Productivity">Productivity (earn)</option>
+            <option value="Redemption">Redemption (spend)</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="fDesc">Description — the lesson, advice or task</label>
+          <input type="text" id="fDesc" placeholder="e.g. Patience you must have, my young apprentice" required>
+        </div>
+        <div class="field" id="minutesField">
+          <label for="fMinutes">Minutes</label>
+          <input type="number" id="fMinutes" min="1" step="1" placeholder="30">
+        </div>
+        <div class="field" id="bnjField" style="display:none">
+          <label for="fBnj">BNJ to spend</label>
+          <input type="number" id="fBnj" min="0.01" step="0.01" placeholder="1.00">
+        </div>
+      </div>
+      <div class="preview" id="preview">Enter minutes to see the BNJ this earns.</div>
+      <div class="actions">
+        <button type="submit" class="primary">Record &amp; issue BNJ</button>
+        <button type="button" class="ghost" id="exportBtn">Export CSV</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="panel">
+    <h2>The Cantina — spend your BNJ</h2>
+    <div class="menu" id="menu"></div>
+    <div class="menu-note">Redeeming adds a Redemption entry to the ledger automatically. Buttons grey out when the balance can't cover the price.</div>
+  </div>
+
+  <div class="panel">
+    <h2>The Ledger</h2>
+    <div class="tablewrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Entry</th>
+            <th class="num">Minutes</th>
+            <th class="num">BNJ</th>
+            <th class="num">Balance</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody"></tbody>
+      </table>
+      <div class="empty" id="emptyMsg">No entries yet. Begin the training, you must.</div>
+    </div>
+  </div>
+
+  <div class="wisdom" id="wisdom"></div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = 'bnj-ledger-v1';
+  const RATE_MINUTES_PER_BNJ = 30;
+
+  const QUOTES = [
+    '“Do. Or do not. There is no accounting for try.”',
+    '“Wealth in BNJ, patience in minutes — balance in all things.”',
+    '“Trained well, the apprentice earns. Recorded well, the master issues.”',
+    '“The greatest teacher, a well-kept ledger is.”'
+  ];
+
+  function seedState() {
+    const today = new Date().toISOString().slice(0, 10);
+    return {
+      entries: [{
+        id: 1, date: today, kind: 'Opening credit',
+        desc: 'Opening balance — 17 BNJ granted by Master Will',
+        minutes: 510, bnj: 17,
+        serial: 'BNJ-' + today.slice(0, 4) + '-0001'
+      }],
+      nextSerial: 2
+    };
+  }
+  function load() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || seedState(); }
+    catch { return seedState(); }
+  }
+  function save(state) {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch { /* storage unavailable — session continues in memory */ }
+  }
+
+  function minutesToBnj(mins) { return Math.round((mins / RATE_MINUTES_PER_BNJ) * 100) / 100; }
+  function fmt(n) { return n.toFixed(2); }
+
+  let state = load();
+
+  const $ = id => document.getElementById(id);
+  const form = $('entryForm'), fDate = $('fDate'), fKind = $('fKind'),
+        fDesc = $('fDesc'), fMinutes = $('fMinutes'), fBnj = $('fBnj'),
+        minutesField = $('minutesField'), bnjField = $('bnjField'),
+        preview = $('preview');
+
+  fDate.value = new Date().toISOString().slice(0, 10);
+  $('wisdom').textContent = QUOTES[Math.floor(Math.random() * QUOTES.length)];
+
+  function isCredit(kind) { return kind !== 'Redemption'; }
+
+  function updateMode() {
+    const credit = isCredit(fKind.value);
+    minutesField.style.display = credit ? '' : 'none';
+    bnjField.style.display = credit ? 'none' : '';
+    fMinutes.required = credit;
+    fBnj.required = !credit;
+    updatePreview();
+  }
+
+  function updatePreview() {
+    if (isCredit(fKind.value)) {
+      const mins = parseInt(fMinutes.value, 10);
+      preview.innerHTML = (mins > 0)
+        ? mins + ' minutes of ' + fKind.value.toLowerCase() + ' earns <strong>' + fmt(minutesToBnj(mins)) + ' BNJ</strong>'
+        : 'Enter minutes to see the BNJ this earns.';
+    } else {
+      const bnj = parseFloat(fBnj.value);
+      preview.innerHTML = (bnj > 0)
+        ? 'This will spend <strong>' + fmt(bnj) + ' BNJ</strong> from the balance.'
+        : 'Enter the BNJ amount to spend.';
+    }
+  }
+
+  fKind.addEventListener('change', updateMode);
+  fMinutes.addEventListener('input', updatePreview);
+  fBnj.addEventListener('input', updatePreview);
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const credit = isCredit(fKind.value);
+    let entry;
+    if (credit) {
+      const mins = parseInt(fMinutes.value, 10);
+      if (!(mins > 0)) return;
+      const year = fDate.value.slice(0, 4);
+      const serial = 'BNJ-' + year + '-' + String(state.nextSerial).padStart(4, '0');
+      state.nextSerial += 1;
+      entry = { id: Date.now(), date: fDate.value, kind: fKind.value,
+                desc: fDesc.value.trim(), minutes: mins,
+                bnj: minutesToBnj(mins), serial: serial };
+    } else {
+      const bnj = Math.round(parseFloat(fBnj.value) * 100) / 100;
+      if (!(bnj > 0)) return;
+      entry = { id: Date.now(), date: fDate.value, kind: 'Redemption',
+                desc: fDesc.value.trim(), minutes: null, bnj: -bnj, serial: null };
+    }
+    state.entries.push(entry);
+    state.entries.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id);
+    save(state);
+    fDesc.value = ''; fMinutes.value = ''; fBnj.value = '';
+    updatePreview();
+    render();
+  });
+
+  const SVG_ATTRS = 'width="44" height="44" viewBox="0 0 44 44" fill="none" stroke="#7ee2a8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
+  const ICONS = {
+    coffee: '<svg ' + SVG_ATTRS + '><rect x="8" y="16" width="20" height="18" rx="3"/><path d="M28 20 q8 1 7 6 q-1 5 -8 4"/><path d="M14 12 q2 -3 0 -6 M21 12 q2 -3 0 -6"/></svg>',
+    bigCoffee: '<svg ' + SVG_ATTRS + '><path d="M10 12 h20 l-3 26 h-14 Z"/><path d="M12 20 h16"/><path d="M16 8 q2 -3 0 -5 M23 8 q2 -3 0 -5"/></svg>',
+    sasquatchMug: '<svg ' + SVG_ATTRS + '><rect x="7" y="12" width="24" height="24" rx="3"/><path d="M31 16 q8 1 7 7 q-1 6 -8 5"/><path d="M19 18 c-4 0 -6 3 -6 6 c0 5 3 8 6 8 c3 0 6 -3 6 -8 c0 -3 -2 -6 -6 -6 Z"/><circle cx="17" cy="24" r="0.9" fill="#7ee2a8"/><circle cx="21" cy="24" r="0.9" fill="#7ee2a8"/><path d="M17 28 q2 2 4 0"/></svg>',
+    yetiMug: '<svg ' + SVG_ATTRS + '><rect x="7" y="12" width="24" height="24" rx="3"/><path d="M31 16 q8 1 7 7 q-1 6 -8 5"/><path d="M13 22 l3 -5 l3 3 l3 -3 l3 5"/><path d="M13 22 h12 v6 q-6 4 -12 0 Z"/><circle cx="17" cy="25" r="0.9" fill="#7ee2a8"/><circle cx="21" cy="25" r="0.9" fill="#7ee2a8"/></svg>'
+  };
+
+  const CATALOG = [
+    { id: 'coffee',       icon: 'coffee',       name: 'Cup of coffee',      desc: 'Seattle-strength brew. Fuel for the next lesson.', price: 1 },
+    { id: 'big-coffee',   icon: 'bigCoffee',    name: 'Yeti-sized coffee',  desc: 'Big woolly mountain-beast portion.',               price: 2 },
+    { id: 'sasquatch-mug',icon: 'sasquatchMug', name: 'Sasquatch mug',      desc: 'The shaggy one from the Pacific Northwest.',       price: 5 },
+    { id: 'yeti-mug',     icon: 'yetiMug',      name: 'Yeti mug',           desc: 'The abominable snowman of the high peaks.',        price: 5 }
+  ];
+
+  function balance() { return state.entries.reduce((s, e) => s + e.bnj, 0); }
+
+  function renderMenu() {
+    const bal = balance();
+    const menu = $('menu');
+    menu.innerHTML = '';
+    CATALOG.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML =
+        ICONS[item.icon] +
+        '<div class="iname">' + item.name + '</div>' +
+        '<div class="idesc">' + item.desc + '</div>' +
+        '<div class="iprice">' + fmt(item.price) + ' BNJ · ' + (item.price * RATE_MINUTES_PER_BNJ) + ' min of wisdom</div>' +
+        '<button class="ghost"' + (bal < item.price ? ' disabled' : '') + '>Redeem</button>';
+      div.querySelector('button').addEventListener('click', () => redeemItem(item));
+      menu.appendChild(div);
+    });
+  }
+
+  function redeemItem(item) {
+    if (balance() < item.price) return;
+    state.entries.push({
+      id: Date.now(), date: new Date().toISOString().slice(0, 10),
+      kind: 'Redemption', desc: 'Redeemed: ' + item.name,
+      minutes: null, bnj: -item.price, serial: null
+    });
+    state.entries.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.id - b.id);
+    save(state);
+    render();
+  }
+
+  window.deleteEntry = function (id) {
+    state.entries = state.entries.filter(e => e.id !== id);
+    save(state);
+    render();
+  };
+
+  $('exportBtn').addEventListener('click', function () {
+    const rows = [['Date', 'Type', 'Description', 'Minutes', 'BNJ', 'Serial']];
+    let bal = 0;
+    state.entries.forEach(e => {
+      bal += e.bnj;
+      rows.push([e.date, e.kind, '"' + e.desc.replace(/"/g, '""') + '"',
+                 e.minutes ?? '', fmt(e.bnj), e.serial ?? '']);
+    });
+    rows.push(['', '', 'BALANCE', '', fmt(bal), '']);
+    const blob = new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'bnj-ledger.csv';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  function render() {
+    const body = $('ledgerBody');
+    body.innerHTML = '';
+    let bal = 0, issued = 0, minutes = 0;
+    state.entries.forEach(e => {
+      bal += e.bnj;
+      if (e.bnj > 0) { issued += e.bnj; minutes += e.minutes; }
+      const tr = document.createElement('tr');
+      tr.className = e.bnj >= 0 ? 'credit' : 'debit';
+      tr.innerHTML =
+        '<td>' + e.date + '</td>' +
+        '<td>' + escapeHtml(e.desc) +
+          '<span class="kind">' + e.kind + '</span>' +
+          (e.serial ? '<span class="serial">Issued: ' + e.serial + '</span>' : '') +
+        '</td>' +
+        '<td class="num">' + (e.minutes ?? '—') + '</td>' +
+        '<td class="num amount">' + (e.bnj >= 0 ? '+' : '') + fmt(e.bnj) + '</td>' +
+        '<td class="num">' + fmt(bal) + '</td>' +
+        '<td><button class="danger-sm" onclick="deleteEntry(' + e.id + ')" title="Remove entry">✕</button></td>';
+      body.appendChild(tr);
+    });
+    $('emptyMsg').style.display = state.entries.length ? 'none' : '';
+    $('statBalance').textContent = fmt(bal);
+    $('statIssued').textContent = fmt(issued);
+    $('statMinutes').textContent = minutes;
+    $('statEntries').textContent = state.entries.length;
+    renderMenu();
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  updateMode();
+  render();
+})();
+</script>
+</body>
+</html>
